@@ -44,6 +44,11 @@
     "experiments": {
       "typedRoutes": false
     },
-    "owner": "lavanya2704"
+    "owner": "lavanya2704",
+    "extra": {
+      "eas": {
+        "projectId": "04ddc7b0-a8fc-41ab-88da-7d6efebc5ab0"
+      }
+    }
   }
 }
