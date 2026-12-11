@@ -24,6 +24,7 @@ function Gate() {
       <Stack.Protected guard={ready}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="edit-profile" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="post-event" options={{ presentation: 'modal' }} />
         <Stack.Screen name="person/[id]" />
         <Stack.Screen name="chat/[id]" options={{ headerShown: true, title: '', headerBackButtonDisplayMode: 'minimal', headerTintColor: C.pink, headerStyle: { backgroundColor: C.bg } }} />
       </Stack.Protected>

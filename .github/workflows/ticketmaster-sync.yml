@@ -1,0 +1,23 @@
+# Copies upcoming Ticketmaster events near Melbourne into Highkey, every day at about 4am Melbourne time.
+# You can also run it now: GitHub → highkey → Actions → "Get Ticketmaster events" → Run workflow.
+# Needs two repository secrets: TICKETMASTER_API_KEY and SUPABASE_SECRET_KEY (sb_secret_...).
+name: Get Ticketmaster events
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7 17 * * *'
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Copy events
+        env:
+          TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: node scripts/ticketmaster-sync.mjs

@@ -21,6 +21,9 @@ type Store = {
   refresh: () => Promise<void>;
   saveProfile: (fields: Partial<Profile>) => Promise<void>;
   rsvp: (eventId: number, on: boolean) => Promise<void>;
+  postEvent: (e: { title: string; category: string; venue: string; suburb: string; lat: number; lng: number; starts: Date; price: string; uni: string | null; url: string | null; details: string | null }) => Promise<void>;
+  deleteEvent: (eventId: number) => Promise<void>;
+  reportEvent: (eventId: number, reason: string) => Promise<void>;
   like: (p: Profile) => Promise<boolean>;
   sendRose: (p: Profile, note: string) => Promise<boolean>;
   skip: (p: Profile) => void;
@@ -76,7 +79,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!mine) return;
 
     const [ev, rs, lk, bl, bb, pp, mt, rr] = await Promise.all([
-      supabase.from('events').select('*, rsvps(count)').gte('starts_at', new Date(Date.now() - 3600_000).toISOString()).order('starts_at').limit(100),
+      supabase.from('events').select('*, rsvps(count)').gte('starts_at', new Date(Date.now() - 3600_000).toISOString()).order('starts_at').limit(300),
       supabase.from('rsvps').select('event_id').eq('user_id', id),
       supabase.from('likes').select('to_user').eq('from_user', id),
       supabase.from('blocks').select('blocked').eq('blocker', id),
@@ -90,9 +93,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const blockedSet = new Set<string>([...(bl.data ?? []).map((x: any) => x.blocked), ...(bb.data ?? []).map((x: any) => x.blocker)]);
     setGoing(goingSet); setLiked(likedSet); setBlocked(blockedSet);
 
-    setEvents((ev.data ?? []).map((e: any): EventRow => ({
+    setEvents((ev.data ?? []).filter((e: any) => !e.created_by || !blockedSet.has(e.created_by)).map((e: any): EventRow => ({
       id: e.id, title: e.title, category: e.category ?? 'Social', venue: e.venue, suburb: e.suburb, lat: e.lat, lng: e.lng,
       starts: new Date(e.starts_at), price: e.price ?? 'Free', uni: e.uni, going: e.rsvps?.[0]?.count ?? 0,
+      source: e.source ?? 'highkey', url: e.url ?? null, details: e.details ?? null, createdBy: e.created_by ?? null,
     })));
 
     const all = (pp.data ?? []).map(normaliseProfile).filter((p) => !blockedSet.has(p.id));
@@ -148,6 +152,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         : await supabase.from('rsvps').delete().eq('user_id', id).eq('event_id', eventId);
       if (r.error && r.error.code !== '23505') throw r.error;
       await refresh();
+    },
+
+    async postEvent(e) {
+      const id = uidRef.current!;
+      const r = await supabase.from('events').insert({
+        created_by: id, title: e.title, category: e.category, venue: e.venue, suburb: e.suburb, lat: e.lat, lng: e.lng,
+        starts_at: e.starts.toISOString(), price: e.price || 'Free', uni: e.uni, url: e.url, details: e.details,
+      });
+      if (r.error) {
+        if (/5 events a day/i.test(r.error.message)) throw new Error('You can post up to 5 events a day.');
+        throw r.error;
+      }
+      await refresh();
+    },
+
+    async deleteEvent(eventId) {
+      const r = await supabase.from('events').delete().eq('id', eventId);
+      if (r.error) throw r.error;
+      setEvents((l) => l.filter((x) => x.id !== eventId));
+    },
+
+    async reportEvent(eventId, reason) {
+      const id = uidRef.current!;
+      const r = await supabase.from('event_reports').insert({ reporter: id, event_id: eventId, reason });
+      if (r.error && r.error.code !== '23505') throw r.error;
+      setEvents((l) => l.filter((x) => x.id !== eventId));
     },
 
     async like(p) {

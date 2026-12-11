@@ -28,7 +28,9 @@ export const SCRIM = ['transparent', 'rgba(29,16,48,0.15)', 'rgba(29,16,48,0.8)'
 
 export const CATEGORY_COLOR: Record<string, string> = {
   Social: C.peach, Outdoors: C.sage, Drinks: C.butter, Food: C.lilac, University: C.sky, Creative: C.peach,
+  Music: C.lilac, Comedy: C.butter, Trivia: C.sky, Sport: C.sage, Arts: C.peach,
 };
+export const EVENT_KINDS = ['Trivia', 'Music', 'Comedy', 'Drinks', 'Food', 'Social', 'Outdoors', 'Creative', 'Sport', 'University'];
 
 export const CARD_SHADOW = {
   shadowColor: '#6A3CFF', shadowOpacity: 0.16, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 4,

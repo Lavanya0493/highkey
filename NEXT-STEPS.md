@@ -25,3 +25,10 @@ Age rating (dating, user-generated content, chat), privacy answers, support URL 
 
 ## After Apple approves
 Run `supabase/04_remove_test_profiles.sql`, then press Release.
+
+## Events: people posting, and Ticketmaster concerts
+1. Supabase (project "snag") > SQL Editor: run `supabase/05_events_posting.sql`.
+2. Get a free Ticketmaster key: developer.ticketmaster.com > sign up > My Apps > copy the **Consumer Key**.
+3. GitHub > highkey > Settings > Secrets > Actions: add `TICKETMASTER_API_KEY` (that key) and `SUPABASE_SECRET_KEY` (Supabase > Project Settings > API Keys > the `sb_secret_...` key). Never paste either key into chat or code.
+4. Actions > "Get Ticketmaster events" > Run workflow. After that it runs by itself every day.
+5. Actions > "Build iPhone app" > Run workflow, to get the new Events screen into TestFlight.

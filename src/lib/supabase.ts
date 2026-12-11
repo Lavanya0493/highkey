@@ -50,6 +50,10 @@ export type EventRow = {
   price: string;
   uni: string | null;
   going: number;
+  source: string;
+  url: string | null;
+  details: string | null;
+  createdBy: string | null;
 };
 
 export type MatchRow = { id: number; person: Profile; created_at: string };
