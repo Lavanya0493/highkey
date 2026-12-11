@@ -1,0 +1,29 @@
+# Send the newest finished iPhone build on Expo to TestFlight (no new build).
+# Start it from your phone: GitHub → highkey → Actions → "Send latest build to TestFlight" → Run workflow.
+name: Send latest build to TestFlight
+
+on:
+  workflow_dispatch:
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Expo and EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Submit latest build to TestFlight
+        run: eas submit --platform ios --profile production --latest --non-interactive

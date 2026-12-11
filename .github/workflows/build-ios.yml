@@ -1,0 +1,30 @@
+# Build the iPhone app on Expo (EAS) and send it to TestFlight.
+# Start it from your phone: GitHub → highkey → Actions → "Build iPhone app" → Run workflow.
+# Needs one repository secret: EXPO_TOKEN (an Expo access token). Never put the token in this file.
+name: Build iPhone app
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Expo and EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Build on EAS and submit to TestFlight
+        run: eas build --platform ios --profile production --non-interactive --no-wait --auto-submit
