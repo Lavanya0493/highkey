@@ -17,6 +17,7 @@ export default function Events() {
   const [day, setDay] = useState(-1);
   const [filter, setFilter] = useState(me?.uni ? 'uni' : 'near');
   const [inviteFor, setInviteFor] = useState<EventRow | null>(null);
+  const [double, setDouble] = useState(false);
 
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d; }), []);
   const home = SUBURBS[me?.suburb ?? ''] ?? SUBURBS.Reservoir;
@@ -41,7 +42,7 @@ export default function Events() {
 
   async function sendInvite(e: EventRow, matchId: number) {
     setInviteFor(null);
-    try { await send(matchId, `[invite:${e.id}] ${e.title} · ${dayLong(e.starts)} ${timeLabel(e.starts)}`); Alert.alert('Invite sent'); }
+    try { await send(matchId, `[invite:${e.id}] ${e.title} · ${dayLong(e.starts)} ${timeLabel(e.starts)}${double ? ' · Double date: we each bring a friend 👯' : ''}`); Alert.alert('Invite sent'); }
     catch { Alert.alert('Could not send', 'Please try again.'); }
   }
 
@@ -66,7 +67,7 @@ export default function Events() {
 
   async function share(e: EventRow) {
     setInviteFor(null);
-    await Share.share({ message: `${e.title} · ${dayLong(e.starts)} ${timeLabel(e.starts)} at ${e.venue ?? e.suburb}. Come along? (via Highkey)` }).catch(() => {});
+    await Share.share({ message: `${e.title} · ${dayLong(e.starts)} ${timeLabel(e.starts)} at ${e.venue ?? e.suburb}. Come along? (via Highkey: apps.apple.com/au/app/highkey/id6845814099)` }).catch(() => {});
   }
 
   return (
@@ -141,6 +142,15 @@ export default function Events() {
           <View>
             <Text style={{ fontSize: 28, fontWeight: '800', color: C.ink, marginBottom: 4 }}>Bring someone</Text>
             <Text style={[s.sub, { marginBottom: 12 }]}>{inviteFor.title} · {dayLong(inviteFor.starts)}</Text>
+            <Pressable onPress={() => setDouble(!double)} accessibilityRole="switch" accessibilityState={{ checked: double }}
+              style={[s.card, { padding: 14, marginBottom: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 2, borderColor: double ? C.purple : 'transparent' }]}>
+              <Text style={{ fontSize: 26 }}>👯</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '800', color: C.ink }}>Make it a double date</Text>
+                <Text style={s.hint}>You each bring a friend. Easier and safer for a first meet.</Text>
+              </View>
+              <Text style={{ fontWeight: '800', color: double ? C.purple : C.muted }}>{double ? 'On' : 'Off'}</Text>
+            </Pressable>
             {matches.length ? matches.map((m) => (
               <Pressable key={m.id} onPress={() => sendInvite(inviteFor, m.id)} style={[s.card, { padding: 14, marginBottom: 10 }]}>
                 <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>{m.person.name}</Text>
