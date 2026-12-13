@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { StoriesRow } from '../../components/Stories';
 import { Text } from '../../components/Text';
 import { Avatar, s } from '../../components/ui';
 import { useStore } from '../../lib/store';
@@ -12,6 +13,7 @@ export default function Plans() {
     <SafeAreaView style={s.screen} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
         <Text style={s.big}>Your plans</Text>
+        <StoriesRow />
         {!matches.length ? (
           <View style={s.empty}>
             <Text style={{ fontWeight: '800', color: C.ink, fontSize: 16 }}>No plus ones yet.</Text>
