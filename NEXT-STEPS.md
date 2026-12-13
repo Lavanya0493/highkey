@@ -52,3 +52,10 @@ New native modules in this version: react-native-purchases, expo-notifications, 
 
 Event sources checked (Dec 2026): Eventbrite closed its public event search in 2019; the national tourism events
 database (ATDW) costs from $165/month. So for now: Ticketmaster (includes festivals it sells) plus events posted by people and venues.
+
+### Premium setup status (13 Dec 2026): DONE except the database step
+RevenueCat project "Highkey": App Store app (bundle com.lavanya0493.snag, existing in-app purchase key 3G987CC5QQ),
+product highkey_premium_monthly, entitlement `premium`, offering `default` with a Monthly package. Apple API key is in config.ts.
+Supabase edge function is named `quick-function` (same code as supabase/functions/revenuecat-webhook), Verify JWT off,
+secret REVENUECAT_WEBHOOK_AUTH set. RevenueCat webhook "Supabase" points to .../functions/v1/quick-function; test event returned 200.
+Still to do after Apple approves 1.0: run 06, 07, 08 SQL; build 1.1; attach the subscription to version 1.1 in App Store Connect.
