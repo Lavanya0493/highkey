@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Alert, Linking, ScrollView, Share, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../../components/Text';
 import { Avatar, Button, Heading, s } from '../../components/ui';
@@ -7,7 +7,7 @@ import { PRIVACY_URL, SUPPORT_URL, TERMS_URL } from '../../lib/config';
 import { dayLong } from '../../lib/format';
 import { profileComplete } from '../../lib/format';
 import { useStore } from '../../lib/store';
-import { C, GRAD } from '../../lib/theme';
+import { C, GRAD, GRAD2 } from '../../lib/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 
 function Row({ left, right }: { left: string; right: string }) {
@@ -19,7 +19,7 @@ function Row({ left, right }: { left: string; right: string }) {
 }
 
 export default function You() {
-  const { me, events, going, signOut, deleteAccount } = useStore();
+  const { me, events, going, signOut, deleteAccount, premium, likesYou } = useStore();
   if (!me) return null;
   const pc = profileComplete(me);
 
@@ -60,6 +60,27 @@ export default function You() {
           </View>
         </View>
 
+        {/* Premium */}
+        <Pressable onPress={() => router.push(premium ? '/likes' : '/premium')} accessibilityRole="button" style={{ marginBottom: 20 }}>
+          <LinearGradient colors={GRAD2} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 26, padding: 20 }}>
+            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13, letterSpacing: 0.6 }}>HIGHKEY PREMIUM</Text>
+            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 22, marginTop: 6 }}>
+              {premium ? "You're Premium" : 'See who likes you'}
+            </Text>
+            <Text style={{ color: 'rgba(255,255,255,0.9)', marginTop: 4 }}>
+              {premium
+                ? `Active until ${new Date(me.premium_until!).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}`
+                : 'And send 3 roses a week instead of 1.'}
+            </Text>
+          </LinearGradient>
+        </Pressable>
+
+        <Pressable onPress={() => router.push('/likes')} accessibilityRole="button"
+          style={[s.card, { padding: 18, marginBottom: 20, flexDirection: 'row', alignItems: 'center' }]}>
+          <Text style={{ flex: 1, fontSize: 17, fontWeight: '800', color: C.ink }}>Likes you</Text>
+          <Text style={{ fontSize: 17, fontWeight: '800', color: C.purple }}>{likesYou.count}</Text>
+        </Pressable>
+
         <View style={[s.card, { padding: 20, marginBottom: 20 }]}>
           <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink, marginBottom: 6 }}>Staying safe</Text>
           <Row left="18 and over only" right="On" />
@@ -73,6 +94,7 @@ export default function You() {
           <Text style={{ paddingVertical: 12, fontWeight: '700', color: C.purple }} onPress={() => Linking.openURL(TERMS_URL)} accessibilityRole="link">Terms of use</Text>
           <Text style={{ paddingVertical: 12, fontWeight: '700', color: C.purple }} onPress={() => Linking.openURL(PRIVACY_URL)} accessibilityRole="link">Privacy policy</Text>
           <Text style={{ paddingVertical: 12, fontWeight: '700', color: C.purple }} onPress={() => Linking.openURL(SUPPORT_URL)} accessibilityRole="link">Help and contact</Text>
+          <Text style={{ paddingVertical: 12, fontWeight: '700', color: C.purple }} onPress={() => router.push('/premium')} accessibilityRole="link">Restore purchases</Text>
         </View>
 
         <Button title="Sign out" kind="ghost" onPress={signOut} style={{ marginBottom: 10 }} />

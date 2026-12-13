@@ -36,6 +36,7 @@ export type Profile = {
   photos: string[];
   video: string | null;
   voice: string | null;
+  premium_until: string | null;
 };
 
 export type EventRow = {
@@ -71,6 +72,6 @@ export function normaliseProfile(p: any): Profile {
     bio: p.bio ?? null, interests: p.interests ?? [], job: p.job ?? null, height_cm: p.height_cm ?? null,
     looking_for: p.looking_for ?? null, drinks: p.drinks ?? null, smokes: p.smokes ?? null,
     languages: p.languages ?? null, prompts: p.prompts ?? [], photos: p.photos ?? [],
-    video: p.video ?? null, voice: p.voice ?? null,
+    video: p.video ?? null, voice: p.voice ?? null, premium_until: p.premium_until ?? null,
   };
 }

@@ -32,3 +32,11 @@ Run `supabase/04_remove_test_profiles.sql`, then press Release.
 3. GitHub > highkey > Settings > Secrets > Actions: add `TICKETMASTER_API_KEY` (that key) and `SUPABASE_SECRET_KEY` (Supabase > Project Settings > API Keys > the `sb_secret_...` key). Never paste either key into chat or code.
 4. Actions > "Get Ticketmaster events" > Run workflow. After that it runs by itself every day.
 5. Actions > "Build iPhone app" > Run workflow, to get the new Events screen into TestFlight.
+
+## Premium (branch `premium`, for version 1.1)
+Perks: see who likes you, and 3 roses a week (free: 1). The app code is done; these setup steps are still needed:
+1. Supabase (project "snag") → SQL Editor → run `supabase/06_premium.sql`.
+2. RevenueCat → project "Highkey": add the App Store app, product `highkey_premium_monthly`, an entitlement called `premium`, and a current offering with a Monthly package.
+3. Paste RevenueCat's Apple API key (starts `appl_`) into `REVENUECAT_IOS_KEY` in `src/lib/config.ts`.
+4. Supabase → Edge Functions → create `revenuecat-webhook` from `supabase/functions/revenuecat-webhook/index.ts` (Verify JWT off), add secret `REVENUECAT_WEBHOOK_AUTH`, and add the webhook in RevenueCat (instructions at the top of that file).
+5. After Apple approves 1.0: set version to 1.1.0 in app.json, merge this branch, build (EAS free builds reset on 1 January), and attach the subscription to version 1.1 in App Store Connect before submitting.

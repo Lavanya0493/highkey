@@ -1,9 +1,12 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { initPurchases, logoutPurchases } from './purchases';
 import { supabase, normaliseProfile, type EventRow, type MatchRow, type Message, type Profile } from './supabase';
 
 
 type Rose = { person: Profile; note: string | null };
+// People who said hi to me and I have not answered. Everyone gets the count; only Premium gets the people.
+type LikesYou = { count: number; people: Profile[] };
 
 type Store = {
   session: Session | null;
@@ -13,6 +16,8 @@ type Store = {
   people: Profile[];
   matches: MatchRow[];
   roses: Rose[];
+  likesYou: LikesYou;
+  premium: boolean;
   going: Set<number>;
   theirEvents: Record<string, number[]>;
   liked: Set<string>;
@@ -54,6 +59,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [people, setPeople] = useState<Profile[]>([]);
   const [matches, setMatches] = useState<MatchRow[]>([]);
   const [roses, setRoses] = useState<Rose[]>([]);
+  const [likesYou, setLikesYou] = useState<LikesYou>({ count: 0, people: [] });
   const [going, setGoing] = useState<Set<number>>(new Set());
   const [theirEvents, setTheirEvents] = useState<Record<string, number[]>>({});
   const [liked, setLiked] = useState<Set<string>>(new Set());
@@ -78,7 +84,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setMe(mine);
     if (!mine) return;
 
-    const [ev, rs, lk, bl, bb, pp, mt, rr] = await Promise.all([
+    const [ev, rs, lk, bl, bb, pp, mt, rr, ly] = await Promise.all([
       supabase.from('events').select('*, rsvps(count)').gte('starts_at', new Date(Date.now() - 3600_000).toISOString()).order('starts_at').limit(300),
       supabase.from('rsvps').select('event_id').eq('user_id', id),
       supabase.from('likes').select('to_user').eq('from_user', id),
@@ -87,6 +93,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       supabase.from('profiles').select('*').neq('id', id).limit(300),
       supabase.from('matches').select('*').or(`user_a.eq.${id},user_b.eq.${id}`),
       supabase.from('roses').select('*').eq('to_user', id).order('created_at', { ascending: false }),
+      supabase.rpc('likes_received'),
     ]);
     const goingSet = new Set<number>((rs.data ?? []).map((x: any) => x.event_id));
     const likedSet = new Set<string>((lk.data ?? []).map((x: any) => x.to_user));
@@ -119,7 +126,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const person = byId.get(r.from_user);
       return person && !likedSet.has(person.id) ? { person, note: r.note as string | null } : null;
     }).filter(Boolean) as Rose[]);
+
+    // likes_received only exists after supabase/06_premium.sql has been run; until then this stays empty
+    const lyRows = (ly.error ? [] : ly.data ?? []) as { id: string | null; total: number }[];
+    setLikesYou({
+      count: lyRows[0]?.total ?? 0,
+      people: lyRows.map((r) => (r.id ? byId.get(r.id) : undefined)).filter(Boolean) as Profile[],
+    });
   }, []);
+
+  // Log in to RevenueCat with the Supabase user id, so the webhook knows who paid
+  useEffect(() => { if (uid) initPurchases(uid); }, [uid]);
 
   useEffect(() => {
     if (!uid) { setMe(null); setLoading(false); return; }
@@ -135,8 +152,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return !!(m.data && m.data.length);
   }, []);
 
+  const premium = !!me?.premium_until && new Date(me.premium_until) > new Date();
+
   const value = useMemo<Store>(() => ({
-    session, loading, me, events, people, matches, roses, going, theirEvents, liked, blocked, skipped, refresh,
+    session, loading, me, events, people, matches, roses, likesYou, premium, going, theirEvents, liked, blocked, skipped, refresh,
 
     async saveProfile(fields) {
       const id = uidRef.current!;
@@ -194,7 +213,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const id = uidRef.current!;
       const r = await supabase.from('roses').insert({ from_user: id, to_user: p.id, note: note || null });
       if (r.error) {
-        if (/one rose/i.test(r.error.message)) throw new Error("You have used this week's rose.");
+        if (/one rose|ROSE_LIMIT/i.test(r.error.message)) throw new Error("You have used this week's roses. Free members get 1 a week, Premium members get 3.");
         throw r.error;
       }
       setLiked((x) => new Set(x).add(p.id));
@@ -250,10 +269,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async deleteAccount() {
       const r = await supabase.rpc('delete_my_account');
       if (r.error) throw r.error;
+      await logoutPurchases();
       await supabase.auth.signOut();
     },
 
-    async signOut() { await supabase.auth.signOut(); },
+    async signOut() { await logoutPurchases(); await supabase.auth.signOut(); },
 
     async findPerson(id) {
       const hit = people.find((p) => p.id === id) ?? matches.find((m) => m.person.id === id)?.person;
@@ -261,7 +281,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const r = await supabase.from('profiles').select('*').eq('id', id).maybeSingle();
       return r.data ? normaliseProfile(r.data) : null;
     },
-  }), [session, loading, me, events, people, matches, roses, going, theirEvents, liked, blocked, skipped, refresh, isMatch]);
+  }), [session, loading, me, events, people, matches, roses, likesYou, premium, going, theirEvents, liked, blocked, skipped, refresh, isMatch]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -21,3 +21,9 @@ export const SUPPORT_EMAIL = 'tamilvibe.support+highkey@gmail.com';
 export const REVIEW_EMAIL = 'tamilvibe.support+highkeyreview@gmail.com';
 
 export const MEDIA_BASE = `${SUPABASE_URL}/storage/v1/object/public/media/`;
+
+// Premium (Apple subscription "highkey_premium_monthly", managed by RevenueCat project "Highkey").
+// Paste the Apple API key from RevenueCat → Highkey → API keys (it starts with "appl_").
+// This key is designed to be public, like the Supabase publishable key.
+export const REVENUECAT_IOS_KEY = 'PASTE_REVENUECAT_IOS_KEY';
+export const PREMIUM_ENTITLEMENT = 'premium';

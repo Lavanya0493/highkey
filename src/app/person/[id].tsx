@@ -31,7 +31,7 @@ function facts(p: Profile) {
 
 export default function PersonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { me, events, going, theirEvents, roses, findPerson, like, sendRose, skip, block, report, matches } = useStore();
+  const { me, premium, events, going, theirEvents, roses, findPerson, like, sendRose, skip, block, report, matches } = useStore();
   const [p, setP] = useState<Profile | null>(null);
   const [page, setPage] = useState(0);
   const [roseOpen, setRoseOpen] = useState(false);
@@ -75,7 +75,11 @@ export default function PersonScreen() {
       const ok = await sendRose(p!, note.trim());
       setNote('');
       if (ok) setMatched(p); else { Alert.alert('Rose sent 🌹', `${p!.name} will see it first, with your note.`); skip(p!); router.back(); }
-    } catch (e: any) { Alert.alert('Could not send the rose', e?.message ?? 'Please try again.'); }
+    } catch (e: any) {
+      const limit = /roses/i.test(e?.message ?? '');
+      Alert.alert(limit ? 'No roses left this week' : 'Could not send the rose', e?.message ?? 'Please try again.',
+        limit && !premium ? [{ text: 'OK', style: 'cancel' }, { text: 'Go Premium', onPress: () => router.push('/premium') }] : undefined);
+    }
     finally { setBusy(false); }
   }
 
@@ -181,7 +185,7 @@ export default function PersonScreen() {
 
       <Sheet visible={roseOpen} onClose={() => setRoseOpen(false)}>
         <Text style={{ fontSize: 28, fontWeight: '800', color: C.ink, marginBottom: 6 }}>Send a rose 🌹</Text>
-        <Text style={[s.sub, { marginBottom: 12 }]}>You get one a week. {p.name} will see it first, with your note.</Text>
+        <Text style={[s.sub, { marginBottom: 12 }]}>You get one a week (3 with Premium). {p.name} will see it first, with your note.</Text>
         <TextInput value={note} onChangeText={setNote} multiline maxLength={200} placeholder="Say what you liked about their profile (optional)" placeholderTextColor={C.placeholder}
           style={[s.input, { minHeight: 90, textAlignVertical: 'top', marginBottom: 14 }]} />
         <Button title="Send rose" onPress={giveRose} />
