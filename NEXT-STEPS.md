@@ -59,3 +59,8 @@ product highkey_premium_monthly, entitlement `premium`, offering `default` with 
 Supabase edge function is named `quick-function` (same code as supabase/functions/revenuecat-webhook), Verify JWT off,
 secret REVENUECAT_WEBHOOK_AUTH set. RevenueCat webhook "Supabase" points to .../functions/v1/quick-function; test event returned 200.
 Still to do after Apple approves 1.0: run 06, 07, 08 SQL; build 1.1; attach the subscription to version 1.1 in App Store Connect.
+
+### 14 Dec 2026: 1.0 rejected (2.1 information needed), so 1.1 work merged into main for the resubmission
+Version stays 1.0.0 in App Store Connect (1.0 was never released). Run SQL 05 (if not yet), 06, 07, 08 before Apple reviews,
+attach the Premium subscription to version 1.0 in App Store Connect, then reply to App Review with the screen recording.
+New workflow "Build iPhone app (free Mac)" builds on GitHub's Mac while Expo's free builds are used up.

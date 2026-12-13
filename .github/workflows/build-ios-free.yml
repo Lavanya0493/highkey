@@ -1,0 +1,43 @@
+# Build the iPhone app on GitHub's own Mac (free) instead of Expo's servers, then send it to TestFlight.
+# Use this when Expo's 15 free builds for the month are used up.
+# Start it from your phone: GitHub → highkey → Actions → "Build iPhone app (free Mac)" → Run workflow.
+# Takes about 30-45 minutes. Needs the same secret as the normal build: EXPO_TOKEN.
+# Uses GitHub's free Mac minutes (free for a public repo).
+name: Build iPhone app (free Mac)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use the newest Xcode on this Mac
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | grep -v beta | sort -V | tail -1)
+          echo "Using $XC"
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Expo and EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Build on this Mac
+        run: eas build --platform ios --profile production --local --non-interactive --output ${{ github.workspace }}/Highkey.ipa
+
+      - name: Send to TestFlight
+        run: eas submit --platform ios --profile production --path ${{ github.workspace }}/Highkey.ipa --non-interactive
