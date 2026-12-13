@@ -8,6 +8,7 @@ import { Text, TextInput } from '../../components/Text';
 import { VideoIntro, VoiceNote } from '../../components/Media';
 import { Button, Heading, Sheet, s } from '../../components/ui';
 import { dayLong } from '../../lib/format';
+import { REPORT_REASONS } from '../../lib/openers';
 import { isClean, NOT_ALLOWED_MESSAGE } from '../../lib/safety';
 import { useStore } from '../../lib/store';
 import { mediaUrl, type Profile } from '../../lib/supabase';
@@ -90,10 +91,15 @@ export default function PersonScreen() {
       { text: 'Block', style: 'destructive', onPress: async () => { try { await block(p!); router.back(); } catch { Alert.alert('Could not block', 'Please try again.'); } } },
     ]);
   }
-  async function doReport() {
+  function doReport() {
     setMenuOpen(false);
-    try { await report(p!, 'user report'); await block(p!); Alert.alert('Thanks', 'We will review this. They have also been blocked.'); router.back(); }
-    catch { Alert.alert('Could not send the report', 'Please try again.'); }
+    Alert.alert(`Report ${p!.name}`, 'What is the problem?', [
+      ...REPORT_REASONS.map((reason) => ({ text: reason, onPress: async () => {
+        try { await report(p!, reason); await block(p!); Alert.alert('Thanks', 'A person on our team will review this. They have also been blocked.'); router.back(); }
+        catch { Alert.alert('Could not send the report', 'Please try again.'); }
+      } })),
+      { text: 'Cancel', style: 'cancel' as const },
+    ]);
   }
 
   return (

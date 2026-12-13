@@ -66,6 +66,9 @@ export const SMOKES = ['No', 'Sometimes', 'Yes'];
 export const PROMPTS = [
   'A perfect Sunday is...', 'I am weirdly good at...', 'The way to win me over...',
   'My best first date idea...', 'I geek out about...', 'Two truths and a lie...',
+  'Best parma (or parmi) in Melbourne is...', 'My footy team, and how much I care...',
+  'My go-to beach or day trip from Melbourne...', 'The festival I never miss...',
+  'My Christmas in Australia looks like...', 'Hot take about Melbourne coffee...',
 ];
 
 export function distanceKm(a: [number, number], b: [number, number]) {

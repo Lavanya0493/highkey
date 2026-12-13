@@ -101,7 +101,8 @@ export default function You() {
           <Row left="18 and over only" right="On" />
           <Row left="Report and block everywhere" right="On" />
           <Row left="Meet in public places" right="Always" />
-          <Button title="Share my plans with a friend" kind="butter" onPress={sharePlans} style={{ marginTop: 12 }} />
+          <Button title="Date check-in" kind="purple" onPress={() => router.push('/checkin')} style={{ marginTop: 12 }} />
+          <Button title="Share my plans with a friend" kind="butter" onPress={sharePlans} style={{ marginTop: 10 }} />
         </View>
 
         <View style={[s.card, { padding: 20, marginBottom: 20 }]}>

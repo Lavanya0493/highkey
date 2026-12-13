@@ -29,6 +29,7 @@ function Gate() {
         <Stack.Screen name="likes" options={{ presentation: 'modal' }} />
         <Stack.Screen name="verify" options={{ presentation: 'modal' }} />
         <Stack.Screen name="admin" />
+        <Stack.Screen name="checkin" options={{ presentation: 'modal' }} />
         <Stack.Screen name="person/[id]" />
         <Stack.Screen name="chat/[id]" options={{ headerShown: true, title: '', headerBackButtonDisplayMode: 'minimal', headerTintColor: C.pink, headerStyle: { backgroundColor: C.bg } }} />
       </Stack.Protected>

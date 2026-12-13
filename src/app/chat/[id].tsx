@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text, TextInput } from '../../components/Text';
 import { Avatar, Button, Sheet, s } from '../../components/ui';
 import { dayLong, inviteText, isInvite, timeLabel } from '../../lib/format';
+import { openers, REPORT_REASONS } from '../../lib/openers';
 import { isClean, NOT_ALLOWED_MESSAGE } from '../../lib/safety';
 import { useStore } from '../../lib/store';
 import type { Message } from '../../lib/supabase';
@@ -14,7 +15,7 @@ import { C, GRAD } from '../../lib/theme';
 export default function Chat() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const matchId = Number(id);
-  const { matches, events, going, messages, send, block, report } = useStore();
+  const { matches, events, going, theirEvents, messages, send, block, report } = useStore();
   const match = matches.find((m) => m.id === matchId);
   const [list, setList] = useState<Message[]>([]);
   const [text, setText] = useState('');
@@ -68,7 +69,17 @@ export default function Chat() {
       }} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }} keyboardVerticalOffset={90}>
         <ScrollView ref={scroller} contentContainerStyle={{ padding: 16 }}>
-          {!list.length ? <Text style={[s.hint, { textAlign: 'center', marginVertical: 20 }]}>You matched. Say hello, or invite {other.name} to an event.</Text> : null}
+          {!list.length ? (
+            <View style={{ marginVertical: 12 }}>
+              <Text style={[s.hint, { textAlign: 'center', marginBottom: 12 }]}>You matched. Say hello, or invite {other.name} to an event.</Text>
+              <Text style={s.label}>Need an opener? Tap one to use it</Text>
+              {openers(other, (theirEvents[other.id] ?? []).filter((e) => going.has(e)).map((e) => events.find((x) => x.id === e)).filter(Boolean) as typeof events).map((o) => (
+                <Pressable key={o} onPress={() => setText(o)} accessibilityRole="button" style={[s.card, { padding: 14, marginBottom: 8 }]}>
+                  <Text style={{ color: C.ink }}>{o}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
           {list.map((m) => {
             const inv = isInvite(m.body);
             const bubble = (
@@ -120,10 +131,16 @@ export default function Chat() {
             { text: 'Block', style: 'destructive', onPress: async () => { try { await block(other); router.back(); } catch { Alert.alert('Could not block', 'Please try again.'); } } },
           ]);
         }} />
-        <Button title="Report to our team" onPress={async () => {
+        <Button title="Date check-in" kind="purple" style={{ marginBottom: 10 }} onPress={() => { setMenuOpen(false); router.push('/checkin'); }} />
+        <Button title="Report to our team" onPress={() => {
           setMenuOpen(false);
-          try { await report(other, 'user report (chat)'); await block(other); Alert.alert('Thanks', 'We will review this. They have also been blocked.'); router.back(); }
-          catch { Alert.alert('Could not send the report', 'Please try again.'); }
+          Alert.alert(`Report ${other.name}`, 'What happened?', [
+            ...REPORT_REASONS.map((reason) => ({ text: reason, onPress: async () => {
+              try { await report(other, `${reason} (chat)`); await block(other); Alert.alert('Thanks', 'A person on our team will review this. They have also been blocked.'); router.back(); }
+              catch { Alert.alert('Could not send the report', 'Please try again.'); }
+            } })),
+            { text: 'Cancel', style: 'cancel' as const },
+          ]);
         }} />
         <Text style={[s.hint, { textAlign: 'center', marginTop: 14 }]}>Reports are reviewed by a person. In an emergency call 000.</Text>
       </Sheet>

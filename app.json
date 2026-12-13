@@ -33,7 +33,8 @@
         {
           "microphonePermission": "Highkey uses the microphone so you can record a voice note for your profile."
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": false
