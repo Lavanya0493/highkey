@@ -21,6 +21,8 @@ function category(ev) {
   const seg = c.segment?.name ?? '';
   const genre = c.genre?.name ?? '';
   if (/comedy/i.test(genre)) return 'Comedy';
+  if (/australian football|afl/i.test(genre)) return 'Footy';
+  if (/festival/i.test(ev.name ?? '') || /festival/i.test(genre)) return 'Festival';
   if (seg === 'Music') return 'Music';
   if (seg === 'Sports') return 'Sport';
   if (seg === 'Arts & Theatre') return 'Arts';

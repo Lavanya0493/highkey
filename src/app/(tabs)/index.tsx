@@ -10,7 +10,7 @@ import type { EventRow } from '../../lib/supabase';
 import { C, CARD_SHADOW, CATEGORY_COLOR, distanceKm, GRAD, SUBURBS } from '../../lib/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 
-const FILTERS: [string, string][] = [['near', 'Near me'], ['uni', 'University'], ['music', 'Gigs'], ['local', 'Pubs & locals'], ['free', 'Free'], ['going', 'I am going'], ['all', 'Everything']];
+const FILTERS: [string, string][] = [['near', 'Near me'], ['uni', 'University'], ['music', 'Gigs'], ['local', 'Pubs & locals'], ['fest', 'Festivals & culture'], ['footy', 'Footy & sport'], ['free', 'Free'], ['going', 'I am going'], ['all', 'Everything']];
 
 export default function Events() {
   const { me, session, events, going, matches, rsvp, send, deleteEvent, reportEvent } = useStore();
@@ -27,6 +27,8 @@ export default function Events() {
     if (filter === 'uni') l = l.filter((x) => x.e.uni && (!me?.uni || x.e.uni === me.uni));
     if (filter === 'near') l = l.filter((x) => x.km <= 12);
     if (filter === 'music') l = l.filter((x) => x.e.category === 'Music' || x.e.category === 'Comedy');
+    if (filter === 'fest') l = l.filter((x) => ['Festival', 'Culture', 'Markets', 'Arts'].includes(x.e.category));
+    if (filter === 'footy') l = l.filter((x) => ['Footy', 'Sport'].includes(x.e.category));
     if (filter === 'local') l = l.filter((x) => x.e.source !== 'ticketmaster' && !x.e.uni);
     if (filter === 'free') l = l.filter((x) => /free/i.test(x.e.price));
     if (filter === 'going') l = l.filter((x) => going.has(x.e.id));
