@@ -18,6 +18,7 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "./plugins/no-push.js",
       "expo-router",
       "expo-image",
       [
