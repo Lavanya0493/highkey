@@ -28,7 +28,8 @@ export default function Discover() {
     if (filter === 'events') l = l.filter((p) => (theirEvents[p.id] ?? []).some((e) => going.has(e)));
     if (filter === 'uni') l = l.filter((p) => p.uni && (!me?.uni || p.uni === me.uni));
     if (filter === 'voice') l = l.filter((p) => !!p.voice);
-    return l;
+    // Verified people first
+    return [...l].sort((a, b) => Number(b.verified) - Number(a.verified));
   }, [available, filter, me?.uni, theirEvents, going]);
 
   return (
@@ -81,7 +82,7 @@ function Card({ p, same }: { p: Profile; same: boolean }) {
         {p.voice ? <View style={{ position: 'absolute', top: 10, right: 10, borderRadius: 999, overflow: 'hidden' }}><LinearGradient colors={GRAD} style={{ paddingHorizontal: 10, paddingVertical: 3 }}><Text style={{ fontSize: 11.5, fontWeight: '800', color: '#fff' }}>🎙️ Voice</Text></LinearGradient></View> : null}
       </View>
       <View style={{ padding: 11 }}>
-        <Text style={{ fontSize: 17, fontWeight: '800', color: C.ink }} numberOfLines={1}>{p.name}, {p.age}</Text>
+        <Text style={{ fontSize: 17, fontWeight: '800', color: C.ink }} numberOfLines={1}>{p.name}, {p.age}{p.verified ? <Text style={{ color: C.purple }}> ✓</Text> : null}</Text>
         <Text style={{ fontSize: 12.5, color: C.muted }} numberOfLines={1}>{p.job || p.suburb || ' '}</Text>
       </View>
     </Pressable>

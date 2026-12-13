@@ -32,7 +32,7 @@ export default function Likes() {
                 style={[s.card, { padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14 }]}>
                 <Avatar person={p} size={56} />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>{p.name}, {p.age}</Text>
+                  <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>{p.name}, {p.age}{p.verified ? <Text style={{ color: C.purple }}> ✓</Text> : null}</Text>
                   <Text style={{ color: C.muted }}>{[p.job, p.suburb].filter(Boolean).join(' · ')}</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={20} color={C.muted} />

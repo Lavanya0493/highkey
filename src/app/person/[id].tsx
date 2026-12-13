@@ -121,7 +121,7 @@ export default function PersonScreen() {
         ) : null}
 
         <View style={{ padding: 20 }}>
-          <Text style={{ fontSize: 40, fontWeight: '800', color: C.ink, letterSpacing: -1.4 }}>{p.name}, {p.age}</Text>
+          <Text style={{ fontSize: 40, fontWeight: '800', color: C.ink, letterSpacing: -1.4 }}>{p.name}, {p.age}{p.verified ? <Text style={{ color: C.purple }}> ✓</Text> : null}</Text>
 
           {rose ? (
             <View style={{ backgroundColor: '#FFD3E1', borderRadius: 20, padding: 14, marginTop: 12 }}>

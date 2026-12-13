@@ -45,7 +45,7 @@ export default function You() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <Avatar person={me} size={78} />
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 26, fontWeight: '800', color: C.ink }}>{me.name}, {me.age}</Text>
+              <Text style={{ fontSize: 26, fontWeight: '800', color: C.ink }}>{me.name}, {me.age}{me.verified ? <Text style={{ color: C.purple }}> ✓</Text> : null}</Text>
               <Text style={{ color: C.muted }}>{me.suburb ?? ''}</Text>
             </View>
           </View>
@@ -74,6 +74,21 @@ export default function You() {
             </Text>
           </LinearGradient>
         </Pressable>
+
+        {!me.verified ? (
+          <Pressable onPress={() => router.push('/verify')} accessibilityRole="button"
+            style={[s.card, { padding: 18, marginBottom: 20, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+            <Text style={{ fontSize: 24, color: C.purple }}>✓</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 17, fontWeight: '800', color: C.ink }}>Get verified</Text>
+              <Text style={s.hint}>A quick selfie shows you're real. Verified people are shown first.</Text>
+            </View>
+          </Pressable>
+        ) : null}
+
+        {me.is_admin ? (
+          <Button title="Safety admin" kind="ghost" onPress={() => router.push('/admin')} style={{ marginBottom: 20 }} />
+        ) : null}
 
         <Pressable onPress={() => router.push('/likes')} accessibilityRole="button"
           style={[s.card, { padding: 18, marginBottom: 20, flexDirection: 'row', alignItems: 'center' }]}>
