@@ -33,10 +33,22 @@ Run `supabase/04_remove_test_profiles.sql`, then press Release.
 4. Actions > "Get Ticketmaster events" > Run workflow. After that it runs by itself every day.
 5. Actions > "Build iPhone app" > Run workflow, to get the new Events screen into TestFlight.
 
-## Premium (branch `premium`, for version 1.1)
+## Version 1.1 (branch `v1.1`, includes Premium)
 Perks: see who likes you, and 3 roses a week (free: 1). The app code is done; these setup steps are still needed:
 1. Supabase (project "snag") → SQL Editor → run `supabase/06_premium.sql`.
 2. RevenueCat → project "Highkey": add the App Store app, product `highkey_premium_monthly`, an entitlement called `premium`, and a current offering with a Monthly package.
 3. Paste RevenueCat's Apple API key (starts `appl_`) into `REVENUECAT_IOS_KEY` in `src/lib/config.ts`.
 4. Supabase → Edge Functions → create `revenuecat-webhook` from `supabase/functions/revenuecat-webhook/index.ts` (Verify JWT off), add secret `REVENUECAT_WEBHOOK_AUTH`, and add the webhook in RevenueCat (instructions at the top of that file).
 5. After Apple approves 1.0: set version to 1.1.0 in app.json, merge this branch, build (EAS free builds reset on 1 January), and attach the subscription to version 1.1 in App Store Connect before submitting.
+
+### Other 1.1 features (all on branch `v1.1`)
+Selfie verification and ✓ badge, safety admin (approve selfies, handle reports, ban), date check-in with a reminder,
+opening lines in new chats, report reasons, Aussie prompts and categories (Footy, Festival, Markets, Culture),
+24-hour stories for matches (Plans tab), dating and safety tips, double date invites.
+
+Database, in this order, AFTER Apple approves 1.0 (Supabase "snag" → SQL Editor):
+`06_premium.sql`, `07_verification_admin.sql`, `08_stories.sql`, then make yourself admin (line at the top of 07).
+New native modules in this version: react-native-purchases, expo-notifications, so it needs a new EAS build.
+
+Event sources checked (Dec 2026): Eventbrite closed its public event search in 2019; the national tourism events
+database (ATDW) costs from $165/month. So for now: Ticketmaster (includes festivals it sells) plus events posted by people and venues.
