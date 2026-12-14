@@ -32,6 +32,7 @@ type Store = {
   like: (p: Profile) => Promise<boolean>;
   sendRose: (p: Profile, note: string) => Promise<boolean>;
   skip: (p: Profile) => void;
+  unskip: (p: Profile) => void;
   block: (p: Profile) => Promise<void>;
   report: (p: Profile, reason: string) => Promise<void>;
   messages: (matchId: number) => Promise<Message[]>;
@@ -214,6 +215,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const r = await supabase.from('roses').insert({ from_user: id, to_user: p.id, note: note || null });
       if (r.error) {
         if (/one rose|ROSE_LIMIT/i.test(r.error.message)) throw new Error("You have used this week's roses. Free members get 1 a week, Premium members get 3.");
+        if (r.error.code === '23505') throw new Error(`You have already sent ${p.name} a rose. They will see it at the top of Discover.`);
         throw r.error;
       }
       setLiked((x) => new Set(x).add(p.id));
@@ -223,6 +225,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
 
     skip(p) { setSkipped((x) => new Set(x).add(p.id)); },
+    // Skipped someone by accident: put them back in Discover
+    unskip(p) { setSkipped((x) => { const n = new Set(x); n.delete(p.id); return n; }); },
 
     async block(p) {
       const id = uidRef.current!;

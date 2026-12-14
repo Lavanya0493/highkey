@@ -10,15 +10,17 @@ import { useStore } from '../../lib/store';
 import { mediaUrl, type Profile } from '../../lib/supabase';
 import { C, CARD_SHADOW, colourFor, GRAD, SCRIM } from '../../lib/theme';
 
-const FILTERS: [string, string][] = [['all', 'Everyone'], ['today', "Today's 5"], ['events', 'Same events'], ['uni', 'My uni'], ['voice', 'Has a voice note']];
+const FILTERS: [string, string][] = [['all', 'Everyone'], ['today', "Today's 5"], ['events', 'Same events'], ['uni', 'My uni'], ['voice', 'Has a voice note'], ['skipped', '↩︎ Skipped']];
 
 export default function Discover() {
-  const { me, people, going, theirEvents, liked, blocked, skipped, roses } = useStore();
+  const { me, people, going, theirEvents, liked, blocked, skipped, roses, unskip } = useStore();
   const [filter, setFilter] = useState('all');
 
   const available = useMemo(() => people.filter((p) => !liked.has(p.id) && !blocked.has(p.id) && !skipped.has(p.id)), [people, liked, blocked, skipped]);
 
   const list = useMemo(() => {
+    // People you skipped, so you can go back to someone you skipped by accident
+    if (filter === 'skipped') return people.filter((p) => skipped.has(p.id) && !liked.has(p.id) && !blocked.has(p.id));
     let l = available;
     if (filter === 'today') {
       let seed = 0;
@@ -30,7 +32,7 @@ export default function Discover() {
     if (filter === 'voice') l = l.filter((p) => !!p.voice);
     // Verified people first
     return [...l].sort((a, b) => Number(b.verified) - Number(a.verified));
-  }, [available, filter, me?.uni, theirEvents, going]);
+  }, [available, filter, me?.uni, theirEvents, going, people, skipped, liked, blocked]);
 
   return (
     <SafeAreaView style={s.screen} edges={['top']}>
@@ -57,12 +59,14 @@ export default function Discover() {
 
         {!list.length ? (
           <View style={s.empty}>
-            <Text style={{ fontWeight: '800', color: C.ink, fontSize: 16 }}>No one here right now.</Text>
-            <Text style={[s.hint, { marginTop: 4 }]}>Try another filter, or go to an event.</Text>
+            <Text style={{ fontWeight: '800', color: C.ink, fontSize: 16 }}>{filter === 'skipped' ? 'You haven’t skipped anyone.' : 'No one here right now.'}</Text>
+            <Text style={[s.hint, { marginTop: 4 }]}>{filter === 'skipped' ? 'People you skip show up here, so you can go back to them.' : 'Try another filter, or go to an event.'}</Text>
           </View>
         ) : (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 14 }}>
-            {list.map((p) => <Card key={p.id} p={p} same={(theirEvents[p.id] ?? []).some((e) => going.has(e))} />)}
+            {filter === 'skipped' ? <Text style={[s.hint, { width: '100%' }]}>Tap someone to see their profile again.</Text> : null}
+            {list.map((p) => <Card key={p.id} p={p} same={(theirEvents[p.id] ?? []).some((e) => going.has(e))}
+              onOpen={filter === 'skipped' ? () => unskip(p) : undefined} />)}
           </View>
         )}
       </ScrollView>
@@ -70,10 +74,10 @@ export default function Discover() {
   );
 }
 
-function Card({ p, same }: { p: Profile; same: boolean }) {
+function Card({ p, same, onOpen }: { p: Profile; same: boolean; onOpen?: () => void }) {
   const first = p.photos[0];
   return (
-    <Pressable onPress={() => router.push(`/person/${p.id}`)} style={[{ width: '48%', borderRadius: 26, overflow: 'hidden', backgroundColor: '#fff' }, CARD_SHADOW]} accessibilityRole="button" accessibilityLabel={`${p.name}, ${p.age}`}>
+    <Pressable onPress={() => { onOpen?.(); router.push(`/person/${p.id}`); }} style={[{ width: '48%', borderRadius: 26, overflow: 'hidden', backgroundColor: '#fff' }, CARD_SHADOW]} accessibilityRole="button" accessibilityLabel={`${p.name}, ${p.age}`}>
       <View style={{ aspectRatio: 3 / 4, backgroundColor: colourFor(p.name), alignItems: 'center', justifyContent: 'center' }}>
         {first ? <Image source={{ uri: mediaUrl(first) }} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
           : <Text style={{ fontSize: 56, fontWeight: '800', color: C.ink }}>{p.name[0]}</Text>}
