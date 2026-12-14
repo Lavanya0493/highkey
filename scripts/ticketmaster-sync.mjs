@@ -87,7 +87,7 @@ async function ticketFairy(params) {
     return null;
   };
   const list = findList(j) ?? [];
-  if (!list.length) console.warn(`Ticket Fairy answer had no events list. Top-level keys: ${Object.keys(j ?? {}).join(', ')}`);
+  if (!list.length) console.warn(`Ticket Fairy answer had no events list: ${JSON.stringify(j).slice(0, 600)}`);
   else if (!globalThis.__tfShown) { globalThis.__tfShown = 1; console.log(`Ticket Fairy event fields: ${Object.keys(list[0]).join(', ')}`); }
   return list.filter((ev) => ev && ev.url && (ev.displayName || ev.name) && ev.startDate);
 }
