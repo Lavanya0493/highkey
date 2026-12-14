@@ -1,12 +1,14 @@
-// Copies upcoming Ticketmaster events near Melbourne into Highkey's events table.
+// Copies upcoming events near Melbourne from Ticketmaster and Ticket Fairy into Highkey's events table.
 // Runs on GitHub Actions ("Get Ticketmaster events"), once a day.
-// Needs repository secrets TICKETMASTER_API_KEY and SUPABASE_SECRET_KEY (the sb_secret_... key).
+// Needs repository secret SUPABASE_SECRET_KEY (the sb_secret_... key). TICKETMASTER_API_KEY is optional:
+// without it, only Ticket Fairy events are copied (Ticket Fairy needs no key).
 // Never put either key in this file.
 
 const SUPABASE_URL = 'https://ejndexshjtebvuqfjwjv.supabase.co';
 const TM_KEY = process.env.TICKETMASTER_API_KEY;
 const SB_KEY = process.env.SUPABASE_SECRET_KEY;
-if (!TM_KEY || !SB_KEY) { console.error('Missing TICKETMASTER_API_KEY or SUPABASE_SECRET_KEY secret.'); process.exit(1); }
+if (!SB_KEY) { console.error('Missing SUPABASE_SECRET_KEY secret.'); process.exit(1); }
+if (!TM_KEY) console.warn('No TICKETMASTER_API_KEY yet, so skipping Ticketmaster and using Ticket Fairy only.');
 
 const CENTRE = '-37.8136,144.9631'; // Melbourne CBD
 const RADIUS_KM = 50;
@@ -47,7 +49,7 @@ async function fetchPage(page) {
 
 const rows = [];
 const seen = new Set();
-for (let page = 0; page < 5; page++) {
+for (let page = 0; TM_KEY && page < 5; page++) {
   const data = await fetchPage(page);
   for (const ev of data._embedded?.events ?? []) {
     const when = ev.dates?.start?.dateTime;
@@ -68,7 +70,54 @@ for (let page = 0; page < 5; page++) {
   await new Promise((r) => setTimeout(r, 300)); // be gentle with the free limit
 }
 
-console.log(`Found ${rows.length} Ticketmaster events.`);
+
+// ---------- Ticket Fairy (free, no key or approval needed) ----------
+// https://www.ticketfairy.com/developers — public event listing, 120 requests a minute.
+async function ticketFairy(params) {
+  const q = new URLSearchParams({ section_type: 'upcoming', sort: 'start_date', order: 'asc', size: '200', ...params });
+  const r = await fetch(`https://www.ticketfairy.com/api/v1/events/listing?${q}`, { headers: { Accept: 'application/json' } });
+  if (!r.ok) throw new Error(`Ticket Fairy said ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  const j = await r.json();
+  const list = Array.isArray(j) ? j : (j.events ?? j.data ?? j.items ?? j.results ?? []);
+  return list.filter((ev) => ev && ev.url && (ev.displayName || ev.name) && ev.startDate);
+}
+// Local date and time of an event in its own timezone
+function localParts(when, tz) {
+  const d = new Date(when);
+  if (isNaN(d)) return { day: null, time: null };
+  const f = (o) => new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'Australia/Melbourne', ...o }).format(d);
+  const day = f({ year: 'numeric', month: '2-digit', day: '2-digit' });
+  const time = f({ hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s*([ap])\.?m\.?/i, ' $1m').toLowerCase();
+  return { day, time };
+}
+function tfPrice(ev) {
+  const a = Number(ev.startingPrice?.amount);
+  if (!Number.isFinite(a)) return null;
+  return a === 0 ? 'Free' : `From $${Math.round(a)}`;
+}
+
+const tmCount = rows.length;
+try {
+  const vic = await ticketFairy({ country: 'AU', state: 'Victoria', from: start.toISOString().slice(0, 10), to: end.toISOString().slice(0, 10), timezone: 'Australia/Melbourne' });
+  for (const ev of vic) {
+    const name = (ev.displayName || ev.name).trim();
+    const v = ev.venue ?? {};
+    const city = v.city ?? null;
+    const when = new Date(ev.startDate);
+    if (isNaN(when) || when < start || when > end) continue;
+    const key = `${name}|${when.toISOString()}|${v.name}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    rows.push({
+      source: 'ticketfairy', external_id: String(ev.id ?? ev.slug ?? ev.url).slice(0, 200), title: name.slice(0, 80),
+      category: /comedy/i.test(name) ? 'Comedy' : /festival/i.test(name) ? 'Festival' : /live|music|gig|band|dj|concert|tour/i.test(name) ? 'Music' : 'Social',
+      venue: v.name ?? null, suburb: city, lat: null, lng: null,
+      starts_at: when.toISOString(), price: tfPrice(ev) ?? 'Tickets', url: ev.url,
+    });
+  }
+} catch (e) { console.warn(`Ticket Fairy: ${e.message}`); }
+
+console.log(`Found ${tmCount} Ticketmaster events and ${rows.length - tmCount} Ticket Fairy events.`);
 if (!rows.length) process.exit(0);
 
 const r = await fetch(`${SUPABASE_URL}/rest/v1/events?on_conflict=source,external_id`, {
