@@ -23,6 +23,15 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
+      - name: Give this build a new build number
+        # Minutes since 1 Jan 2026: always bigger than the last build, so Apple never refuses it as a repeat.
+        run: |
+          N=$(( ($(date -u +%s) - 1767225600) / 60 ))
+          node -e "const f='app.json',a=JSON.parse(require('fs').readFileSync(f));a.expo.ios.buildNumber=String($N);require('fs').writeFileSync(f,JSON.stringify(a,null,2)+'\\n')"
+          echo "Build number: $N"
+          # EAS builds from the last saved commit, so save the new number in a local-only commit (not pushed).
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qam "Build number $N"
+
       - name: Install packages
         run: npm ci
 
