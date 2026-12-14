@@ -78,7 +78,17 @@ async function ticketFairy(params) {
   const r = await fetch(`https://www.ticketfairy.com/api/v1/events/listing?${q}`, { headers: { Accept: 'application/json' } });
   if (!r.ok) throw new Error(`Ticket Fairy said ${r.status}: ${(await r.text()).slice(0, 200)}`);
   const j = await r.json();
-  const list = Array.isArray(j) ? j : (j.events ?? j.data ?? j.items ?? j.results ?? []);
+  // Find the list of events wherever it sits in the answer (top level, or inside data/events/items/results)
+  const findList = (x, depth = 0) => {
+    if (Array.isArray(x)) return x;
+    if (!x || typeof x !== 'object' || depth > 3) return null;
+    for (const k of ['events', 'data', 'items', 'results', 'listing', 'records']) { const l = findList(x[k], depth + 1); if (l) return l; }
+    for (const v of Object.values(x)) if (Array.isArray(v) && v.length && typeof v[0] === 'object') return v;
+    return null;
+  };
+  const list = findList(j) ?? [];
+  if (!list.length) console.warn(`Ticket Fairy answer had no events list. Top-level keys: ${Object.keys(j ?? {}).join(', ')}`);
+  else if (!globalThis.__tfShown) { globalThis.__tfShown = 1; console.log(`Ticket Fairy event fields: ${Object.keys(list[0]).join(', ')}`); }
   return list.filter((ev) => ev && ev.url && (ev.displayName || ev.name) && ev.startDate);
 }
 // Local date and time of an event in its own timezone
