@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View, type TextInputProps, type ViewStyle } from 'react-native';
 import { Text, TextInput } from './Text';
 import { C, CARD_SHADOW, colourFor, GRAD, GRAD2 } from '../lib/theme';
 import { mediaUrl, type Profile } from '../lib/supabase';
@@ -83,10 +83,13 @@ export function Avatar({ person, size = 54 }: { person: Pick<Profile, 'name' | '
 export function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={s.backdrop} onPress={onClose} accessibilityLabel="Close" />
-      <View style={s.sheet}>
-        <ScrollView keyboardShouldPersistTaps="handled">{children}</ScrollView>
-      </View>
+      {/* Keep the sheet (and its Send buttons) above the keyboard on iPhone */}
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+        <Pressable style={s.backdrop} onPress={onClose} accessibilityLabel="Close" />
+        <View style={s.sheet}>
+          <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>{children}</ScrollView>
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
