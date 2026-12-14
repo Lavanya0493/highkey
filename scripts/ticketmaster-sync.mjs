@@ -108,7 +108,10 @@ function tfPrice(ev) {
 
 const tmCount = rows.length;
 try {
-  const vic = await ticketFairy({ country: 'AU', state: 'Victoria', from: start.toISOString().slice(0, 10), to: end.toISOString().slice(0, 10), timezone: 'Australia/Melbourne' });
+  const all = await ticketFairy({ country: 'AU' });
+  console.log(`Ticket Fairy has ${all.length} upcoming Australian events.`);
+  const VIC = /melbourne|victoria|vic\b|geelong|ballarat|bendigo|st kilda|fitzroy|collingwood|richmond|brunswick|carlton|footscray|southbank|docklands|prahran|northcote/i;
+  const vic = all.filter((ev) => VIC.test(`${ev.venue?.city ?? ''} ${ev.venue?.state ?? ''} ${ev.venue?.name ?? ''} ${ev.timezone ?? ''}`));
   for (const ev of vic) {
     const name = (ev.displayName || ev.name).trim();
     const v = ev.venue ?? {};
